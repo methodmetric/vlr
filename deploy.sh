@@ -13,6 +13,7 @@ ENV_FILE=${ENV_FILE:-/etc/vlr/env}   # must match EnvironmentFile in vlr.service
 # ENABLE_EMAIL and ENABLE_DAILY_JOB must be set either way ("true" on the live
 # site, "false" on staging) so neither is ever switched off by omission.
 REQUIRED_ENV="SESSION_SECRET MAILGUN_API_KEY AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_REGION S3_BUCKET ENABLE_EMAIL ENABLE_DAILY_JOB"
+SWITCH_ENV="ENABLE_EMAIL ENABLE_DAILY_JOB"   # each must be exactly true or false
 BRANCH=${1:-main}
 
 cd "$(dirname "$0")" || { echo "ERROR: cannot cd to script dir"; exit 1; }
@@ -35,6 +36,19 @@ done
 if [ -n "$missing" ]; then
   echo "ERROR: missing or empty in $ENV_FILE:$missing"
   echo "Add them (values: .env.production, or the password manager) and re-run. Nothing was changed."
+  exit 1
+fi
+# The app treats anything but exactly "true" as off (lib/switches.js), so a typo,
+# a stray space or a Windows line ending would silently stop email or the daily job.
+bad=""
+for var in $SWITCH_ENV; do
+  # Last assignment wins, as in systemd. Compared byte for byte, so "true\r" fails.
+  value=$(sudo grep "^$var=" "$ENV_FILE" 2>/dev/null | tail -n 1 | cut -d= -f2-)
+  [ "$value" = true ] || [ "$value" = false ] || bad="$bad $var"
+done
+if [ -n "$bad" ]; then
+  echo "ERROR: must be exactly true or false in $ENV_FILE (no quotes, spaces or CRLF):$bad"
+  echo "Nothing was changed."
   exit 1
 fi
 

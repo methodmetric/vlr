@@ -57,3 +57,10 @@ test('mailer has a single send path, so every sender is gated', function () {
     assert.strictEqual(src.split('.sendMail(').length - 1, 1, 'exactly one sendMail call');
     assert.strictEqual(src.split('createTransport(').length - 1, 1, 'exactly one createTransport call');
 });
+
+test('describe reports raw values, so a near-miss like "true\\r" is visible', function () {
+    assert.deepStrictEqual(switches.describe({ ENABLE_EMAIL: 'true\r' }), [
+        { name: 'ENABLE_EMAIL', raw: 'true\r', on: false },
+        { name: 'ENABLE_DAILY_JOB', raw: undefined, on: false }
+    ]);
+});

@@ -59,6 +59,11 @@ function cleanUpOldFiles() {
 var worker;
 
 if (cluster.isMaster) {
+    // Say once, at warn level when off, whether this instance sends email and
+    // runs the daily job, so a mistyped switch shows up in journalctl.
+    switches.describe().forEach(function (s) {
+        (s.on ? console.log : console.warn)(s.name + '=' + JSON.stringify(s.raw) + ' -> ' + (s.on ? 'ON' : 'OFF'));
+    });
     var log4js = require('log4js');
     log4js.configure({
         appenders: {
