@@ -70,9 +70,6 @@
 
     <h1 class="center">Please select from the following</h1>
     <div class="container" id="">
-      <div class="col-sm-4 col-md-4" id="featuredProperty">
-        <p class="databaseBtn">Featured Property</p>
-      </div>
       <div class="col-sm-4 col-md-4" id="recentlyRented">
         <p class="databaseBtn">Recently Rented</p>
       </div>
@@ -421,7 +418,7 @@
     }
 
     function featuredProperty() {
-      var title = "Please enter featured property Id";
+      var title = "Properties We Manage (property management page): enter property ids";
       var htmlContent =
         '<form action="/VLR-admin/showRoom/featured" method="POST">' +
         '<button type="submit" class="newbtn">Save</button>' +
