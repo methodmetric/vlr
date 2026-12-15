@@ -26,6 +26,7 @@ var sendAvailableForProperty = require("../lib/setAvailable")
 var setPriceChangeForProperty = require("../lib/setAvailable")
   .setPriceChangeForProperty;
 var urls = require("../lib/urls");
+var newListings = require("../lib/newListings");
 var forRentPages = require("../lib/forRentPages");
 var pageSeo = require("../lib/pageSeo");
 var SITE_ORIGIN = urls.SITE_ORIGIN;
@@ -451,6 +452,8 @@ router.put(
           });
           newId = true;
         }
+        // undefined for a new property; compared below by lib/newListings.js
+        var oldStatus = data.status;
         var sendAvailable = false;
         var sendPriceChange = false;
         if (
@@ -561,6 +564,8 @@ router.put(
         data.seoRobots = req.body.form.seoRobots || 'index';
         data.seoCanonical = req.body.form.seoCanonical || '';
 
+        // Homepage "New Listings": listedAt is only ever set here, by the rule.
+        newListings.stampIfListing(data, oldStatus);
 
         // Save the updated document back to the database
         data.save((err, property) => {
