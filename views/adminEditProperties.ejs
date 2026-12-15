@@ -120,6 +120,9 @@
                         <el-form-item label="Created At">
                             <el-date-picker v-model="form.createdAt" type="datetime" placeholder=""></el-date-picker>
                         </el-form-item>
+                        <el-form-item label="Listed on">
+                            <span>{{ listedOn }}</span>
+                        </el-form-item>
                     </el-form>
                 </template>
             </div>
@@ -566,6 +569,8 @@
             el: '#vlr-app',
             data: {
                 agentList: list,
+                // Read-only, set by the server when the property becomes Available. Not part of `form`, so never sent back.
+                listedOn: property.listedAt ? new Date(property.listedAt).toLocaleString() : 'Not in New Listings',
                 form: {
                     propertyId: property.propertyId,
                     TT_Id: property.TT_Id,
