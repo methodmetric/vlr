@@ -6,7 +6,7 @@
   localStorage.setItem('User', user);
   localStorage.setItem('UserId', userId);
   var _properties = <%-JSON.stringify(data) %>;
-  var _coverImgs = <%-JSON.stringify(coverImgs) %>;\
+  var _coverImgs = <%-JSON.stringify(coverImgs) %>;
   var ifRemove = false;
   function removeFavorite(property) {
       var user = localStorage.getItem("User");

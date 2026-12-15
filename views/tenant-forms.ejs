@@ -71,14 +71,22 @@
 
     <script type='text/javascript'>
         $(document).ready(function () {
-            var data = <%-JSON.stringify(data) %>;
+            // "<" escaped so a stored file name cannot close this script tag.
+            var data = <%- JSON.stringify(data).replace(/</g, '\\u003c') %>;
             var forms = JSON.parse(data.value);
             // Built from the file name: stored urls name the bucket they were saved under.
-            var s3BaseUrl = <%- JSON.stringify(locals.s3BaseUrl || "") %>;
+            var s3BaseUrl = <%- JSON.stringify(locals.s3BaseUrl || "").replace(/</g, '\\u003c') %>;
+            function escapeHtml(text) {
+                return String(text).replace(/[&<>"']/g, function (c) {
+                    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+                });
+            }
             var htmlContent = '<h2 class="feature-title">Forms Download</h2><br><div class="row no-margin-lr">';
             var i;
             for (i = 0; i < forms.length; i++){
-                htmlContent += '<div class="col-md-4"><a href="' + s3BaseUrl + '/uploadForms/' + forms[i].file + '" download="' + forms[i].file + '"><div class="custom-box" style="height:85px; margin-bottom:30px;"><span>' + forms[i].file + '</span><img src="/img/download-icon.png" class="download-icon" alt="VLR-download-icon"></div></a></div>';
+                var file = escapeHtml(forms[i].file);
+                var href = escapeHtml(s3BaseUrl + '/uploadForms/' + encodeURIComponent(forms[i].file));
+                htmlContent += '<div class="col-md-4"><a href="' + href + '" download="' + file + '"><div class="custom-box" style="height:85px; margin-bottom:30px;"><span>' + file + '</span><img src="/img/download-icon.png" class="download-icon" alt="VLR-download-icon"></div></a></div>';
             }
             htmlContent += '<br/></div>';
             $("#uploadForms").html(htmlContent);
