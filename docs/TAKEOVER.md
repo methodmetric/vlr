@@ -86,7 +86,7 @@ State and snapshots **verified**; descriptions **per vendor**.
 | OS | Probably Ubuntu 24.04 (the unit file mentions systemd 255). Unconfirmed. |
 | Node | 24.22.0 LTS (supported to April 2028). **per vendor** (an earlier vendor email said 26; this is the correction) |
 | App | `/opt/vlr/app`, run by `vlr.service` as user `vlr`, binds port 80 directly. **verified from the zip** |
-| Config | `/etc/vlr/env` sets `NODE_ENV` and `MONGO_URL` (**verified from the zip**), and since 2026-10-27 also `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` and `AWS_REGION` (the `vlr-web` key, for the database backup). Mode 640, `root:vlr`. Since commit `7b0fd42` it must also hold `SESSION_SECRET`, `MAILGUN_API_KEY`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` and `AWS_REGION`; `deploy.sh` refuses to deploy until it does. Not in the repo. |
+| Config | `/etc/vlr/env` sets `NODE_ENV` and `MONGO_URL` (**verified from the zip**), and since 2026-10-27 also `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` and `AWS_REGION` (the `vlr-web` key, for the database backup). Mode 640, `root:vlr`. Since commit `7b0fd42` it must also hold `SESSION_SECRET`, `MAILGUN_API_KEY`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` and `AWS_REGION`; `deploy.sh` refuses to deploy until it does. Once the staging-environment change is deployed it must also hold `S3_BUCKET=vancouverluxuryrental.com`, `ENABLE_EMAIL=true` and `ENABLE_DAILY_JOB=true` (see below). Not in the repo. |
 | Database | MongoDB on the same machine (8.x per the code comments). Moved here 2026-10-17 00:13 UTC. **per vendor** |
 | Disks | 200 GiB root + 20 GiB second disk, both encrypted. Daily AWS snapshots of the 20 GiB disk only. **verified** |
 | Network | Behind Cloudflare. Port 80 and 22 are open to the internet; 443 is closed (Cloudflare handles HTTPS). **verified** |
@@ -102,6 +102,11 @@ State and snapshots **verified**; descriptions **per vendor**.
 **First deploy from our repo: 2026-11-02, about 20:22 UTC**, `main` at `89c3c95` (logged on Linear VLR-29). Smoke tests passed, `config/aws.json` was removed and the app reads its secrets from `/etc/vlr/env`. A rollback to the vendor release is at `~/deploy-20261102/rollback.sh` on the server (it uses `/opt/vlr/rollback/`, which holds the vendor's secrets; delete both once the move is confirmed). It restores the vendor release, not an earlier release of ours: to undo one of our deploys, revert on `main` and deploy again.
 
 It must run from a git checkout on the server. Our repo is `github.com/methodmetric/vlr` (moved from `seta-workshop/vlr` on 2026-11-06); the server's checkout is `~ubuntu/vlr` (since 2026-10-28). Before the next deploy, check that its `origin` points at `methodmetric/vlr` and fetches (`git remote -v && git fetch origin main`); after the move it may still point at `seta-workshop/vlr`, and the read-only deploy key may not yet be on the new repo. The vendor warns: don't deploy any older copy of the code.
+
+**Before deploying the staging-environment change** (branch `feature/staging-environment`): the site then refuses to start without `S3_BUCKET`, and email and the daily 00:10 job are off unless their switch is exactly `true`. In this order:
+1. Add to `/etc/vlr/env` (the running release ignores them, so this is safe at any time): `S3_BUCKET=vancouverluxuryrental.com`, `ENABLE_EMAIL=true`, `ENABLE_DAILY_JOB=true`. Add the same three lines to the local `.env.production` copy.
+2. `git pull` in `~ubuntu/vlr` first, so the `deploy.sh` that runs is the new one, which checks those keys before stopping anything. The old script would stop the site and start a release that exits at once.
+3. `./deploy.sh`, then check: `sudo journalctl -u vlr` has no "Daily 00:10 job disabled" line, listing photos load, and one test inquiry sends its email.
 
 ---
 

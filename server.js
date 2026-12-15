@@ -17,12 +17,17 @@ var http = require('http');
 var numCPUs = require('os').cpus().length;
 var rimraf = require("rimraf");
 var restartPolicy = require('./lib/restartPolicy');
+var switches = require('./lib/switches');
 
 // Keys come from the environment: .env locally (see .env.example), /etc/vlr/env
 // on the server. Without a session secret express-session still starts but
 // breaks logins, so refuse to start instead.
 if (!config.session.secret) {
     console.error('SESSION_SECRET is not set. Copy .env.example to .env (or set it in /etc/vlr/env on the server).');
+    process.exit(1);
+}
+if (!config.bucket) {
+    console.error('S3_BUCKET is not set. In production it has no default; set it in /etc/vlr/env.');
     process.exit(1);
 }
 
@@ -54,6 +59,11 @@ function cleanUpOldFiles() {
 var worker;
 
 if (cluster.isMaster) {
+    // Say once, at warn level when off, whether this instance sends email and
+    // runs the daily job, so a mistyped switch shows up in journalctl.
+    switches.describe().forEach(function (s) {
+        (s.on ? console.log : console.warn)(s.name + '=' + JSON.stringify(s.raw) + ' -> ' + (s.on ? 'ON' : 'OFF'));
+    });
     var log4js = require('log4js');
     log4js.configure({
         appenders: {
@@ -332,12 +342,18 @@ if (cluster.isMaster) {
     process.on('message', (msg) => {
         if (msg.chat) {
             setInterval(cleanUpOldFiles, 600000);
-            var j = schedule.scheduleJob('0 10 0 * * *', function(){
-                if (checkAvailable() == -1)
-                {
-                    checkAvailable();
-                }
-            });
+            // Edits property status and emails tenants, so it runs only where
+            // ENABLE_DAILY_JOB=true (production). Off by default.
+            if (switches.dailyJobEnabled()) {
+                var j = schedule.scheduleJob('0 10 0 * * *', function(){
+                    if (checkAvailable() == -1)
+                    {
+                        checkAvailable();
+                    }
+                });
+            } else {
+                console.log('Daily 00:10 job disabled (ENABLE_DAILY_JOB is not "true").');
+            }
         }
     });
 

@@ -11,6 +11,7 @@ var log = require("log4js").getLogger("user");
 var default_img = "/img/1.Richmond-3Bedroom.png"
 var AWS = require('aws-sdk');
 var config = require('config-lite')(__dirname);
+var s3Location = require('../lib/s3Location');
 
 var s3 = new AWS.S3({
     params: {
@@ -109,7 +110,7 @@ router.get('/myfavorites', function (req, res) {
                             if (properties[i].coverImg && properties[i].coverImg != "") {
                                 var imgKey =
                                     properties[i].propertyId + "/" + properties[i].coverImg;
-                                url = 'http://' + config.bucket + '.s3-website-us-west-2.amazonaws.com/' + imgKey.replace(/ /g, "+");
+                                url = s3Location.photoUrl(imgKey);
 
                                 // url = s3.getSignedUrl("getObject", {
                                 //     Bucket: config.bucket,
@@ -214,7 +215,7 @@ router.post("/myfavorites", upload.array(), function (
                         if (properties[i].coverImg && properties[i].coverImg != "") {
                             var imgKey =
                                 properties[i].propertyId + "/" + properties[i].coverImg;
-                            url = 'http://' + config.bucket + '.s3-website-us-west-2.amazonaws.com/' + imgKey.replace(/ /g, "+");
+                            url = s3Location.photoUrl(imgKey);
 
                             // url = s3.getSignedUrl("getObject", {
                             //     Bucket: config.bucket,

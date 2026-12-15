@@ -6,14 +6,7 @@
   localStorage.setItem('User', user);
   localStorage.setItem('UserId', userId);
   var _properties = <%-JSON.stringify(data) %>;
-  var _coverImgs = <%-JSON.stringify(coverImgs) %>;\
-  // Update each image link to new host name
-  _coverImgs = _coverImgs.map(link =>
-    link.replace(
-        "http://vancouverluxuryrental.com.s3-website-us-west-2.amazonaws.com",
-        "http://s3.us-west-2.amazonaws.com/vancouverluxuryrental.com"
-    )
-  );
+  var _coverImgs = <%-JSON.stringify(coverImgs) %>;
   var ifRemove = false;
   function removeFavorite(property) {
       var user = localStorage.getItem("User");
@@ -30,6 +23,10 @@
               },
               success: function (response) {
                   ifRemove = true;
+                  // Reload once the server has removed it, so the list is current.
+                  // GET, not reload(): the page is usually reached by a form POST,
+                  // and reloading that asks the user to resubmit the form.
+                  location.href = '/user/myfavorites';
               },
               error: function (result) {
                   console.log(result);
@@ -47,9 +44,9 @@
           }
       });
 
+      // Keep the click from reaching the card (which opens the listing).
+      // removeFavorite reloads the page when the delete has finished.
       $('figure button.removeBtn').click(function (event) {
-          setTimeout(2000);
-          location.reload();
           return false;
       });
 
