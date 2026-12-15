@@ -23,6 +23,10 @@
               },
               success: function (response) {
                   ifRemove = true;
+                  // Reload once the server has removed it, so the list is current.
+                  // GET, not reload(): the page is usually reached by a form POST,
+                  // and reloading that asks the user to resubmit the form.
+                  location.href = '/user/myfavorites';
               },
               error: function (result) {
                   console.log(result);
@@ -40,9 +44,9 @@
           }
       });
 
+      // Keep the click from reaching the card (which opens the listing).
+      // removeFavorite reloads the page when the delete has finished.
       $('figure button.removeBtn').click(function (event) {
-          setTimeout(2000);
-          location.reload();
           return false;
       });
 
