@@ -163,3 +163,67 @@ test('sendAvailableForProperty: Rented to Available stamps, Available to Availab
     assert.strictEqual(rented.saved.status, 'Available');
     assert.ok(rented.saved.listedAt instanceof Date);
 });
+
+// ---------------------------------------------------------------------------
+// GET /properties/new-listings
+// ---------------------------------------------------------------------------
+
+function listing(propertyId, coverImg) {
+    return { propertyId, coverImg, address: propertyId + ' Test Street', city: 'Vancouver', toObject() { return Object.assign({}, this); } };
+}
+
+function stubFind(rows, rejectWith) {
+    PropertyModel.find = () => {
+        const chain = {
+            sort: () => chain,
+            limit: () => chain,
+            exec: () => rejectWith ? Promise.reject(rejectWith) : Promise.resolve(rows)
+        };
+        return chain;
+    };
+}
+
+test('GET /new-listings: data and coverImgs come back in the same order, default image when no cover', async () => {
+    stubFind([listing(3, 'c.jpg'), listing(2, ''), listing(1, 'a.jpg')]);
+    await withApp(async base => {
+        const res = await fetch(base + '/new-listings');
+        assert.strictEqual(res.status, 200);
+        const body = await res.json();
+        assert.deepStrictEqual(body.data.map(p => p.propertyId), [3, 2, 1]);
+        assert.strictEqual(body.coverImgs.length, 3);
+        assert.ok(body.coverImgs[0].includes('3/c.jpg'));
+        assert.strictEqual(body.coverImgs[1], '/img/1.Richmond-3Bedroom.png');
+        assert.ok(body.coverImgs[2].includes('1/a.jpg'));
+        assert.ok(body.data[0].url, 'carries the canonical url');
+    });
+});
+
+test('GET /new-listings: a database failure is the error handler\'s response, not a crash', async () => {
+    stubFind(null, new Error('db down'));
+    await withApp(async base => {
+        const res = await fetch(base + '/new-listings');
+        assert.strictEqual(res.status, 500);
+    });
+});
+
+test('GET /new-listings: no session user means no favourites lookup', async () => {
+    stubFind([listing(1, 'a.jpg')]);
+    let looked = false;
+    PropertyFavoriteModel.find = () => { looked = true; return { select: () => ({ exec: () => Promise.resolve([]) }) }; };
+    await withApp(async base => {
+        const body = await (await fetch(base + '/new-listings')).json();
+        assert.deepStrictEqual(body.propertyFavorites, []);
+    });
+    assert.strictEqual(looked, false);
+});
+
+test('GET /new-listings: with a session user, favourites are looked up for the listed ids', async () => {
+    stubFind([listing(5, 'a.jpg'), listing(4, 'b.jpg')]);
+    let filter;
+    PropertyFavoriteModel.find = f => { filter = f; return { select: () => ({ exec: () => Promise.resolve([{ propertyId: 5, users: ['u1'] }]) }) }; };
+    await withApp(async base => {
+        const body = await (await fetch(base + '/new-listings')).json();
+        assert.strictEqual(body.propertyFavorites.length, 1);
+    }, { sessionUser: true });
+    assert.deepStrictEqual(filter, { propertyId: { $in: [5, 4] } });
+});

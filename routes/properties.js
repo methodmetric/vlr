@@ -54,6 +54,21 @@ function toViewProperties(docs) {
   });
 }
 
+// Signed S3 URL for a property's cover photo, or the default image when it has none.
+// Same logic as the inline code in /featured and the other slider endpoints.
+function coverImgUrl(property) {
+  if (!property.coverImg || property.coverImg == "") return default_img;
+  var imgKey = property.propertyId + "/" + property.coverImg;
+  var url = s3.getSignedUrl("getObject", {
+    Bucket: config.bucket,
+    Key: imgKey,
+  });
+  return url.replace(
+    "https://vancouverluxuryrentals.com/",
+    "http://s3-us-west-2.amazonaws.com/vancouverluxuryrental.com/"
+  );
+}
+
 function buildPropertiesSeo(req, properties, override) {
   var query = Object.assign({}, req.query || {});
   var page = query.page ? parseInt(query.page, 10) : 1;
@@ -985,6 +1000,24 @@ router.get("/featured", function (req, res, next) {
       );
     }
   );
+});
+
+// Homepage "New Listings": filled automatically, see lib/newListings.js.
+router.get("/new-listings", async function (req, res, next) {
+  try {
+    var properties = await newListings.findNewListings();
+    // coverImgs must be built from this same sorted array: the slider pairs them by index.
+    var coverImgs = properties.map(coverImgUrl);
+    var propertyFavorites = [];
+    if (req.session && req.session.user) {
+      propertyFavorites = await PropertyFavoriteModel.find({
+        propertyId: { $in: properties.map(function (p) { return p.propertyId; }) },
+      }).select("propertyId users").exec();
+    }
+    res.status(200).json({ data: toViewProperties(properties), coverImgs: coverImgs, propertyFavorites: propertyFavorites });
+  } catch (err) {
+    next(err);
+  }
 });
 
 router.get("/banner", function (req, res, next) {
