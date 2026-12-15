@@ -83,7 +83,7 @@ async function main() {
         for (var i = 0; i < seedData.SEED.length; i++) {
             var s = seedData.SEED[i];
             var result = await PropertyModel.updateOne({ propertyId: s.propertyId, listedAt: null }, { $set: { listedAt: s.listedAt } }).exec();
-            console.log('id ' + s.propertyId + ': ' + (result.modifiedCount ? 'set' : 'already has listedAt, skipped (or not found)'));
+            console.log('id ' + s.propertyId + ': ' + (result.modifiedCount ? 'set' : docsById[s.propertyId] ? 'already has listedAt, skipped' : 'not found'));
         }
     }
 

@@ -44,7 +44,7 @@ Scripts read their keys from the environment; plain `node` does not load .env.
                The last line prints an error if a key didn't load: if it
                does, don't run the script, or the SDK will find other
                credentials. Database scripts (migrate_team_photos,
-               build_sitemap) also need MONGO_URL, or they silently use
+               build_sitemap, seed_new_listings) also need MONGO_URL, or they silently use
                localhost:27017/VLR:
                  while IFS= read -r l; do export "$l"; done < <(sudo grep -E '^MONGO_URL=' /etc/vlr/env)
                  : "${MONGO_URL:?not set}"
