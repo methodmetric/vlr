@@ -7,13 +7,6 @@
   localStorage.setItem('UserId', userId);
   var _properties = <%-JSON.stringify(data) %>;
   var _coverImgs = <%-JSON.stringify(coverImgs) %>;\
-  // Update each image link to new host name
-  _coverImgs = _coverImgs.map(link =>
-    link.replace(
-        "http://vancouverluxuryrental.com.s3-website-us-west-2.amazonaws.com",
-        "http://s3.us-west-2.amazonaws.com/vancouverluxuryrental.com"
-    )
-  );
   var ifRemove = false;
   function removeFavorite(property) {
       var user = localStorage.getItem("User");

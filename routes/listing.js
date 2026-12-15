@@ -7,6 +7,7 @@ var UserModel = require("../models/users");
 var AdminModel = require('../models/admins').Admin;
 var AWS = require('aws-sdk');
 var config = require('config-lite')(__dirname);
+var s3Location = require('../lib/s3Location');
 
 var s3 = new AWS.S3({
     params: {
@@ -237,7 +238,7 @@ router.getListing = function (req,res,next){
             var urls = [];
             for (var i = 0; i < size; i++) {
                 var imgKey = property.propertyId + '/' + property.imgs[i];
-                url = 'http://' + config.bucket + '.s3-website-us-west-2.amazonaws.com/' + imgKey.replace(/ /g, "+");
+                url = s3Location.photoUrl(imgKey);
                 // s3.getSignedUrl('getObject', {
                 //     Bucket: config.bucket,
                 //     Key: imgKey

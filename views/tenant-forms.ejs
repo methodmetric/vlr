@@ -73,10 +73,12 @@
         $(document).ready(function () {
             var data = <%-JSON.stringify(data) %>;
             var forms = JSON.parse(data.value);
+            // Built from the file name: stored urls name the bucket they were saved under.
+            var s3BaseUrl = <%- JSON.stringify(locals.s3BaseUrl || "") %>;
             var htmlContent = '<h2 class="feature-title">Forms Download</h2><br><div class="row no-margin-lr">';
             var i;
             for (i = 0; i < forms.length; i++){
-                htmlContent += '<div class="col-md-4"><a href="' + forms[i].url.replace("vancouverluxuryrental.com.s3-website-us-west-2.amazonaws.com/uploadForms/", "s3-us-west-2.amazonaws.com/vancouverluxuryrental.com/uploadForms/") + '" download="' + forms[i].file + '"><div class="custom-box" style="height:85px; margin-bottom:30px;"><span>' + forms[i].file + '</span><img src="/img/download-icon.png" class="download-icon" alt="VLR-download-icon"></div></a></div>';
+                htmlContent += '<div class="col-md-4"><a href="' + s3BaseUrl + '/uploadForms/' + forms[i].file + '" download="' + forms[i].file + '"><div class="custom-box" style="height:85px; margin-bottom:30px;"><span>' + forms[i].file + '</span><img src="/img/download-icon.png" class="download-icon" alt="VLR-download-icon"></div></a></div>';
             }
             htmlContent += '<br/></div>';
             $("#uploadForms").html(htmlContent);

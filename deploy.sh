@@ -10,7 +10,9 @@ APP_DIR=/opt/vlr/app   # must match WorkingDirectory in vlr.service
 APP_USER=vlr           # must match User/Group in vlr.service
 ENV_FILE=${ENV_FILE:-/etc/vlr/env}   # must match EnvironmentFile in vlr.service
 # Keys the site reads from ENV_FILE (see .env.example). Checked before anything is stopped.
-REQUIRED_ENV="SESSION_SECRET MAILGUN_API_KEY AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_REGION"
+# ENABLE_EMAIL and ENABLE_DAILY_JOB must be set either way ("true" on the live
+# site, "false" on staging) so neither is ever switched off by omission.
+REQUIRED_ENV="SESSION_SECRET MAILGUN_API_KEY AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_REGION S3_BUCKET ENABLE_EMAIL ENABLE_DAILY_JOB"
 BRANCH=${1:-main}
 
 cd "$(dirname "$0")" || { echo "ERROR: cannot cd to script dir"; exit 1; }
