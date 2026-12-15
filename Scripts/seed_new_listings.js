@@ -8,9 +8,10 @@
  *     node Scripts/seed_new_listings.js            # dry run: prints what would change and the expected slider
  *     node Scripts/seed_new_listings.js --apply    # writes listedAt on the 5 properties
  *
- * With --apply it runs `updateOne({ propertyId }, { $set: { listedAt } })` for each
- * and nothing else (no save(), so no hooks and no other field changes). Safe to
- * re-run: it sets the same dates again.
+ * With --apply it runs `updateOne({ propertyId, listedAt: null }, { $set: { listedAt } })`
+ * for each and nothing else (no save(), so no hooks and no other field changes).
+ * Safe to re-run: it never changes an existing date, so a property that was
+ * re-listed after go-live keeps its newer date.
  */
 'use strict';
 var path = require('path');
@@ -61,12 +62,11 @@ async function main() {
 
     var ids = seedData.SEED.map(function (s) { return s.propertyId; });
     var docs = await PropertyModel.find({ propertyId: { $in: ids } }).lean().exec();
-    var seedDocs = seedData.SEED.map(function (s) {
-        return docs.filter(function (d) { return d.propertyId === s.propertyId; })[0] || null;
-    });
+    var docsById = {};
+    docs.forEach(function (d) { docsById[d.propertyId] = d; });
 
-    seedData.SEED.forEach(function (s, i) {
-        var d = seedDocs[i];
+    seedData.SEED.forEach(function (s) {
+        var d = docsById[s.propertyId];
         if (!d) {
             console.log('id ' + s.propertyId + ': WARNING not found');
             return;
@@ -74,7 +74,7 @@ async function main() {
         console.log('id ' + s.propertyId + ': status ' + JSON.stringify(d.status) +
             '  rent ' + JSON.stringify(d.rent) + ' (' + typeof d.rent + ')' +
             '  coverImg ' + (d.coverImg ? 'yes' : 'NO') +
-            '  listedAt now ' + iso(d.listedAt) + '  new ' + iso(s.listedAt));
+            '  listedAt now ' + iso(d.listedAt) + (d.listedAt ? '  (already has listedAt, skipped)' : '  new ' + iso(s.listedAt)));
         seedData.problems(d).forEach(function (p) { console.log('  WARNING: ' + p); });
     });
 
@@ -82,8 +82,8 @@ async function main() {
         console.log('');
         for (var i = 0; i < seedData.SEED.length; i++) {
             var s = seedData.SEED[i];
-            var result = await PropertyModel.updateOne({ propertyId: s.propertyId }, { $set: { listedAt: s.listedAt } }).exec();
-            console.log('id ' + s.propertyId + ': matched ' + result.matchedCount + ', modified ' + result.modifiedCount);
+            var result = await PropertyModel.updateOne({ propertyId: s.propertyId, listedAt: null }, { $set: { listedAt: s.listedAt } }).exec();
+            console.log('id ' + s.propertyId + ': ' + (result.modifiedCount ? 'set' : 'already has listedAt, skipped (or not found)'));
         }
     }
 
@@ -92,7 +92,7 @@ async function main() {
         console.log('\nSlider right now (what the query returns today):');
         printRows(current);
         console.log('\nExpected slider after --apply:');
-        printRows(seedData.expectedSlider(current, seedDocs, seedData.SEED));
+        printRows(seedData.expectedSlider(current, docsById, seedData.SEED));
     } else {
         console.log('\nSlider now (newListings.findNewListings):');
         printRows(current);

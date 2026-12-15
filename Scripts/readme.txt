@@ -15,6 +15,11 @@ One-off and maintenance scripts.
                          --listing, --prefix or --all. Deletes nothing.
   migrate_team_photos.js one-time move of team photos from MongoDB to S3 (team/).
                          WRITES BY DEFAULT; pass --dry-run to only report.
+  seed_new_listings.js   one-time seed of listedAt for the 5 starting properties of
+                         the automatic homepage New Listings slider. Dry run
+                         unless --apply; never changes an existing listedAt.
+                         Run once on the server before the deploy, with the
+                         MONGO_URL loader recipe below.
 
 Dev and production share one S3 bucket, so the S3 scripts change production
 photos wherever they run.

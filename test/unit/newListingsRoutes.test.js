@@ -206,24 +206,48 @@ test('GET /new-listings: a database failure is the error handler\'s response, no
     });
 });
 
-test('GET /new-listings: no session user means no favourites lookup', async () => {
-    stubFind([listing(1, 'a.jpg')]);
+test('GET /new-listings: never looks up favourites, with or without a session user (no other tenants\' ids)', async () => {
+    stubFind([listing(5, 'a.jpg'), listing(4, 'b.jpg')]);
     let looked = false;
-    PropertyFavoriteModel.find = () => { looked = true; return { select: () => ({ exec: () => Promise.resolve([]) }) }; };
-    await withApp(async base => {
-        const body = await (await fetch(base + '/new-listings')).json();
-        assert.deepStrictEqual(body.propertyFavorites, []);
-    });
+    PropertyFavoriteModel.find = () => { looked = true; return { select: () => ({ exec: () => Promise.resolve([{ propertyId: 5, users: ['other-tenant'] }]) }) }; };
+    for (const sessionUser of [false, true]) {
+        await withApp(async base => {
+            const body = await (await fetch(base + '/new-listings')).json();
+            assert.deepStrictEqual(body.propertyFavorites, []);
+            assert.strictEqual(body.data.length, 2);
+        }, { sessionUser });
+    }
     assert.strictEqual(looked, false);
 });
 
-test('GET /new-listings: with a session user, favourites are looked up for the listed ids', async () => {
-    stubFind([listing(5, 'a.jpg'), listing(4, 'b.jpg')]);
-    let filter;
-    PropertyFavoriteModel.find = f => { filter = f; return { select: () => ({ exec: () => Promise.resolve([{ propertyId: 5, users: ['u1'] }]) }) }; };
-    await withApp(async base => {
-        const body = await (await fetch(base + '/new-listings')).json();
-        assert.strictEqual(body.propertyFavorites.length, 1);
-    }, { sessionUser: true });
-    assert.deepStrictEqual(filter, { propertyId: { $in: [5, 4] } });
+// ---------------------------------------------------------------------------
+// PUT through the real second save in sendAvailableForProperty
+// ---------------------------------------------------------------------------
+
+test('PUT: Rented to Available runs the second save and stamps listedAt once', async () => {
+    const UserModel = require('../../models/users');
+    const mailer = require('../../lib/mailer');
+    const realUser = UserModel.findOne;
+    const realMail = mailer.sendAvailableMail;
+    const mails = [];
+    UserModel.findOne = (q, cb) => cb(null, { name: 'T', email: 't@test.local' });
+    mailer.sendAvailableMail = info => { mails.push(info); };
+    try {
+        const doc = stored({ status: 'Rented' });
+        const saves = [];
+        doc.save = function (cb) { saves.push(this.listedAt); cb(null, this); };
+        PropertyModel.findOne = (q, cb) => cb(null, doc);
+        AdminModel.findOne = (q, cb) => cb(null, null);
+        PropertyFavoriteModel.find = (q, cb) => cb(null, [{ users: ['u1'] }]);
+        await withApp(async base => {
+            assert.strictEqual((await put(base, 7001, { form: { status: 'Available', rent: '6000' } })).status, 200);
+        });
+        assert.strictEqual(saves.length, 2, 'the admin save and the second save in sendAvailableForProperty');
+        assert.ok(saves[0] instanceof Date);
+        assert.strictEqual(saves[1], saves[0], 'the second save leaves the date unchanged');
+        assert.strictEqual(mails.length, 1);
+    } finally {
+        UserModel.findOne = realUser;
+        mailer.sendAvailableMail = realMail;
+    }
 });

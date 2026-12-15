@@ -1008,13 +1008,8 @@ router.get("/new-listings", async function (req, res, next) {
     var properties = await newListings.findNewListings();
     // coverImgs must be built from this same sorted array: the slider pairs them by index.
     var coverImgs = properties.map(coverImgUrl);
-    var propertyFavorites = [];
-    if (req.session && req.session.user) {
-      propertyFavorites = await PropertyFavoriteModel.find({
-        propertyId: { $in: properties.map(function (p) { return p.propertyId; }) },
-      }).select("propertyId users").exec();
-    }
-    res.status(200).json({ data: toViewProperties(properties), coverImgs: coverImgs, propertyFavorites: propertyFavorites });
+    // The homepage does not use favourites, and PropertyFavorite docs list other tenants' user ids ([VLR-19]): never return them here.
+    res.status(200).json({ data: toViewProperties(properties), coverImgs: coverImgs, propertyFavorites: [] });
   } catch (err) {
     next(err);
   }

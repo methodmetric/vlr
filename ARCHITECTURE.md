@@ -217,7 +217,7 @@ Three different strategies coexist for the same images:
 
 | Where | URL produced |
 |---|---|
-| `routes/properties.js` (5 places: search page, `/random`, featured/recentlyRented/banner) | `s3.getSignedUrl('getObject', …)` → presigned URL that **expires after 15 min** (`https://s3.us-west-2.amazonaws.com/vancouverluxuryrental.com/…` with `AWS_REGION=us-west-2`). The `.replace("https://vancouverluxuryrentals.com/", …)` after it never matches (it names the website domain, not the bucket), so it does nothing ([VLR-21]). |
+| `routes/properties.js` (6 places: search page, `/random`, featured/recentlyRented/banner, and `coverImgUrl()` used by `/new-listings`) | `s3.getSignedUrl('getObject', …)` → presigned URL that **expires after 15 min** (`https://s3.us-west-2.amazonaws.com/vancouverluxuryrental.com/…` with `AWS_REGION=us-west-2`). The `.replace("https://vancouverluxuryrentals.com/", …)` after it never matches (it names the website domain, not the bucket), so it does nothing ([VLR-21]). |
 | `routes/listing.js`, `routes/user.js` (2) | `http://<bucket>.s3-website-us-west-2.amazonaws.com/<propertyId>/<file>` (spaces → `+`). On the listing page, client JS rewrites these to the REST endpoint; the server-rendered `og:image` and JSON-LD `image` keep the website URL ([VLR-21]). |
 | `routes/showRoom.js` (upload forms) | `https://` on the website endpoint, which S3 doesn't serve over HTTPS. The public tenant-forms page rewrites it to path-style in the browser (`views/tenant-forms.ejs`), so only consumers of the raw stored value break ([VLR-21]). |
 | `lib/teamPhotos.js` | `https://s3-us-west-2.amazonaws.com/<bucket>/<key>` (legacy path-style). `lib/seoHelpers.js` builds the same form in its unused `property` generator. |
