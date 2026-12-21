@@ -2,6 +2,8 @@
 
 `refresh-data.sh` replaces the staging server's database and photos with a copy of production, with personal data masked. Asana: [VLR - Set up a staging environment](https://app.asana.com/1/434348667841725/project/1215564525763108/task/1221536685919319).
 
+Setting up the staging server itself (AWS, Cloudflare, first deploy): [SETUP.md](SETUP.md).
+
 It runs **on the staging server only**, from its git checkout after `npm ci`, as `ubuntu`:
 
 ```bash
