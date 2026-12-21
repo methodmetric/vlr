@@ -189,6 +189,11 @@ if (cluster.isMaster) {
         level: 'auto'
     }));
 
+    // Staging only: a password on every page when STAGING_BASIC_AUTH is set
+    // (lib/stagingGate.js). Production doesn't set it, so this adds nothing there.
+    var stagingGate = require('./lib/stagingGate').middleware();
+    if (stagingGate) app.use(stagingGate);
+
     // Canonical hostname redirect: vancouverluxuryrentals.com -> www.vancouverluxuryrentals.com.
     //
     // Deliberately an allow-list rather than a "does the host start with www"
