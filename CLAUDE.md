@@ -14,7 +14,7 @@ node --test test/unit/imageProcessing.test.js   # one node:test file
 node test/unit/restartPolicy.test.js            # this one has its own runner, not node:test
 ```
 
-There are no email tests, and no general route tests. Tests cover `lib/restartPolicy.js`, `lib/mongooseCompat.js` (it also loads the `showRoom`, `propertyFavorite` and `meetTeam` models), `lib/imageProcessing.js`, `lib/s3Restore.js`, `lib/s3Location.js`, `lib/switches.js` and the mailer's send gate, and Page SEO (`lib/pageSeo.js`, the page views' head tags, the sitemap filter, the Page SEO admin routes and `/for-rent` overrides; see `test/unit/pageSeo*.test.js`).
+There are no email tests, and no general route tests. Tests cover `lib/restartPolicy.js`, `lib/mongooseCompat.js` (it also loads the `showRoom`, `propertyFavorite` and `meetTeam` models), `lib/imageProcessing.js`, `lib/s3Restore.js`, `lib/s3Location.js`, `lib/switches.js`, `lib/stagingGate.js` and the mailer's send gate, and Page SEO (`lib/pageSeo.js`, the page views' head tags, the sitemap filter, the Page SEO admin routes and `/for-rent` overrides; see `test/unit/pageSeo*.test.js`).
 
 ## Rules
 
