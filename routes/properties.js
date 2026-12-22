@@ -26,6 +26,7 @@ var sendAvailableForProperty = require("../lib/setAvailable")
 var setPriceChangeForProperty = require("../lib/setAvailable")
   .setPriceChangeForProperty;
 var urls = require("../lib/urls");
+var newListings = require("../lib/newListings");
 var forRentPages = require("../lib/forRentPages");
 var pageSeo = require("../lib/pageSeo");
 var SITE_ORIGIN = urls.SITE_ORIGIN;
@@ -51,6 +52,21 @@ function toViewProperties(docs) {
     plain.url = urls.buildListingPath(doc);
     return plain;
   });
+}
+
+// Signed S3 URL for a property's cover photo, or the default image when it has none.
+// Same logic as the inline code in /featured and the other slider endpoints.
+function coverImgUrl(property) {
+  if (!property.coverImg || property.coverImg == "") return default_img;
+  var imgKey = property.propertyId + "/" + property.coverImg;
+  var url = s3.getSignedUrl("getObject", {
+    Bucket: config.bucket,
+    Key: imgKey,
+  });
+  return url.replace(
+    "https://vancouverluxuryrentals.com/",
+    "http://s3-us-west-2.amazonaws.com/vancouverluxuryrental.com/"
+  );
 }
 
 function buildPropertiesSeo(req, properties, override) {
@@ -449,6 +465,8 @@ router.put(
           });
           newId = true;
         }
+        // undefined for a new property; compared below by lib/newListings.js
+        var oldStatus = data.status;
         var sendAvailable = false;
         var sendPriceChange = false;
         if (
@@ -559,6 +577,8 @@ router.put(
         data.seoRobots = req.body.form.seoRobots || 'index';
         data.seoCanonical = req.body.form.seoCanonical || '';
 
+        // Homepage "New Listings": listedAt is only ever set here, by the rule.
+        newListings.stampIfListing(data, oldStatus);
 
         // Save the updated document back to the database
         data.save((err, property) => {
@@ -976,6 +996,19 @@ router.get("/featured", function (req, res, next) {
       );
     }
   );
+});
+
+// Homepage "New Listings": filled automatically, see lib/newListings.js.
+router.get("/new-listings", async function (req, res, next) {
+  try {
+    var properties = await newListings.findNewListings();
+    // coverImgs must be built from this same sorted array: the slider pairs them by index.
+    var coverImgs = properties.map(coverImgUrl);
+    // The homepage does not use favourites, and PropertyFavorite docs list other tenants' user ids ([VLR-19]): never return them here.
+    res.status(200).json({ data: toViewProperties(properties), coverImgs: coverImgs, propertyFavorites: [] });
+  } catch (err) {
+    next(err);
+  }
 });
 
 router.get("/banner", function (req, res, next) {

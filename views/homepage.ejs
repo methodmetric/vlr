@@ -203,6 +203,8 @@
     </div>
 
     <!-- SECTION 7: New Listings slider -->
+    <!-- Filled automatically (lib/newListings.js). Starts hidden and is shown only when the list has properties. -->
+    <div id="new-listings-section" style="display:none">
     <h2 class="home-section-title">New Listings</h2>
     <div id="featured-view" class="listing-wrapper home-listing-slider">
       <div class="home-slider-outer">
@@ -240,6 +242,7 @@
           @click="currentSlide = n - 1"
         ></li>
       </ol>
+    </div>
     </div>
     <div class="home-listing-cta">
       <a href="/for-rent/all">See Our Available Properties</a>
@@ -352,11 +355,13 @@
 
   // Shared listing slider: 3 cards per view on desktop, 1 on mobile.
   // Data still comes from the same endpoints as before; only the layout changed.
-  function initListingSlider(el, url) {
+  // onData(response), if given, runs before the slider is mounted.
+  function initListingSlider(el, url, onData) {
     $.ajax({
       type: "GET",
       url: url,
       success: function (response) {
+        if (onData) onData(response);
         new Vue({
           el: el,
           data: {
@@ -401,7 +406,9 @@
     });
   }
 
-  initListingSlider("#featured-view", "/properties/featured");
+  initListingSlider("#featured-view", "/properties/new-listings", function (response) {
+    if (response.data && response.data.length > 0) $("#new-listings-section").show();
+  });
   initListingSlider("#recently-rented-view", "/properties/recentlyRented");
 
   // Google reviews slider: 3 per view on desktop with arrows, 1 with dots on mobile.

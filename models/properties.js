@@ -15,6 +15,8 @@ PropertySchema = new mongoose.Schema({
     yearBuilt: { type: String},
     createdAt: { type: Date, default: Date.now },
     availableDate: {type: Date},
+    // Set only by lib/newListings.js when a property becomes Available; drives the homepage New Listings slider. No default on purpose.
+    listedAt: { type: Date },
     status: {type: String},
     bedrooms: {type: String},
     bathrooms: {type: String},

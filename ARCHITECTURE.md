@@ -185,7 +185,8 @@ On any query error — including a cast error from input like `?rent=abc` — th
 | GET | `/properties/` | public | HTML | Search results page |
 | GET | `/properties/count` | public | JSON `{count}` | Result count; duplicates the pipeline logic |
 | GET | `/properties/random` | public | JSON | 3 random listings (+ favourites if logged in; ⚠️ includes favouriters' user ids — [VLR-19]) |
-| GET | `/properties/featured` | public | JSON | From the `showRoom` `featuredProperties` category |
+| GET | `/properties/new-listings` | public | JSON | Homepage "New Listings" slider and the "Properties We Manage" slider on `/property-management/`, filled automatically from `listedAt` (see below) |
+| GET | `/properties/featured` | public | JSON | From the `showRoom` `featuredProperties` category; no longer called by any view (both sliders use `/new-listings`), kept in place but unused |
 | GET | `/properties/recentlyRented` | public | JSON | From `recentlyRentedProperties` |
 | GET | `/properties/banner` | public | JSON | From `bannerProperties` |
 | GET | `/properties/rented` | public | JSON `{count}` | Count of `status != "Available"` (includes unlisted) + 500 |
@@ -216,7 +217,7 @@ Three different strategies coexist for the same images:
 
 | Where | URL produced |
 |---|---|
-| `routes/properties.js` (5 places: search page, `/random`, featured/recentlyRented/banner) | `s3.getSignedUrl('getObject', …)` → presigned URL that **expires after 15 min** (`https://s3.us-west-2.amazonaws.com/vancouverluxuryrental.com/…` with `AWS_REGION=us-west-2`). The `.replace("https://vancouverluxuryrentals.com/", …)` after it never matches (it names the website domain, not the bucket), so it does nothing ([VLR-21]). |
+| `routes/properties.js` (6 places: search page, `/random`, featured/recentlyRented/banner, and `coverImgUrl()` used by `/new-listings`) | `s3.getSignedUrl('getObject', …)` → presigned URL that **expires after 15 min** (`https://s3.us-west-2.amazonaws.com/vancouverluxuryrental.com/…` with `AWS_REGION=us-west-2`). The `.replace("https://vancouverluxuryrentals.com/", …)` after it never matches (it names the website domain, not the bucket), so it does nothing ([VLR-21]). |
 | `routes/listing.js`, `routes/user.js` (2) | `http://<bucket>.s3-website-us-west-2.amazonaws.com/<propertyId>/<file>` (spaces → `+`). On the listing page, client JS rewrites these to the REST endpoint; the server-rendered `og:image` and JSON-LD `image` keep the website URL ([VLR-21]). |
 | `routes/showRoom.js` (upload forms) | `https://` on the website endpoint, which S3 doesn't serve over HTTPS. The public tenant-forms page rewrites it to path-style in the browser (`views/tenant-forms.ejs`), so only consumers of the raw stored value break ([VLR-21]). |
 | `lib/teamPhotos.js` | `https://s3-us-west-2.amazonaws.com/<bucket>/<key>` (legacy path-style). `lib/seoHelpers.js` builds the same form in its unused `property` generator. |
@@ -305,7 +306,7 @@ Collection names are Mongoose's pluralisation of the model name (no model sets `
 
 | Collection | Model file | Key fields / role |
 |---|---|---|
-| `properties` | `models/properties.js` | ~90 flat fields. `propertyId` (numeric, unique), `status` (free string; the app uses `Available`/`Rented`/`Not list property`), `imgs[]`, `coverImg`, `rent`, `availableDate`, `agent`, geo, amenities, `searchColumn` (JSON.stringify of the whole doc, for regex search), SEO overrides. Pre-save hook sets `createdAt` if empty |
+| `properties` | `models/properties.js` | ~90 flat fields. `propertyId` (numeric, unique), `status` (free string; the app uses `Available`/`Rented`/`Not list property`), `imgs[]`, `coverImg`, `rent`, `availableDate`, `listedAt` (see below), `agent`, geo, amenities, `searchColumn` (JSON.stringify of the whole doc, for regex search), SEO overrides. Pre-save hook sets `createdAt` if empty |
 | `admins` | `models/admins.js` | Agents & SuperAdmins. Passport-authenticated. `role`, `name`, `email`, `phone`. Passwords: single-round HMAC-SHA1 with a per-user salt ([VLR-19]) |
 | `users` | `models/users.js` | Tenants (email-only identity). `favorites[]` (property refs), `visitCount` |
 | `propertyfavorites` | `models/propertyFavorite.js` | `_id` (= the property's `_id`), `propertyId` (String, the lookup key), `users[]`. Powers availability alerts |
@@ -402,6 +403,12 @@ Bugs and security problems found while checking this document are tracked in Asa
 
 ---
 
+### Homepage "New Listings" and "Properties We Manage" (automatic)
+
+The homepage slider is not hand-picked. `properties.listedAt` (no default) is set by `lib/newListings.js` `stampIfListing` when a property's status changes from anything other than Available to Available, including a new property's first save as Available. It is called from the admin save (`PUT /properties/id/:id`, after the field assignments, never copied from the request) and from `sendAvailableForProperty` in `lib/setAvailable.js` (the daily Rented to Available job). Saving an already-Available property, or changing its rent, never changes the date. The CSV import and `POST /properties/new` do not stamp.
+
+`GET /properties/new-listings` returns the properties that are `Available`, `rent >= 5000`, have a `listedAt` and a non-empty `coverImg`, sorted by `listedAt` (newest first) then `propertyId` (descending), up to 12 (`newListings.QUERY`, `SORT`, `LIMIT`). The homepage and the "Properties We Manage" slider on `/property-management/` both read this endpoint (same rule, same list, same order). Each hides its heading and slider when the list is empty; on the homepage the "See Our Available Properties" link stays. The admin property form shows the date read-only as "Listed on". The `featuredProperties` showroom list and `GET /properties/featured` are no longer used by any view, and the admin picker for that list was removed (the routes and the `featuredProperty()` code in `adminDatabase.ejs` remain, unused). `Scripts/seed_new_listings.js` (dry run unless `--apply`) gave the five starting properties (4954, 6045, 6155, 6214, 6215) their first dates.
+
 ## 12. Quick File Index
 
 | Area | Files |
@@ -409,12 +416,12 @@ Bugs and security problems found while checking this document are tracked in Asa
 | Entry / process | `server.js`, `lib/restartPolicy.js`, `lib/passportLocal.js` (admin login strategy) |
 | Routing | `routes/index.js`, `routes/properties.js`, `routes/listing.js`, `routes/owners.js`, `routes/user.js`, `routes/admin.js`, `routes/showRoom.js`, `routes/images.js`, `routes/tenants.js` (unmounted: `routes/availability.js`, `routes/sell.js`) |
 | Models | `models/*.js` (see §8) |
-| Business logic | `lib/setAvailable.js` (notifications), `lib/mailer.js` (email), `lib/imageProcessing.js` (sharp), `lib/urls.js` (canonical URLs), `lib/forRentPages.js` (SEO slugs), `lib/sitemap.js`, `lib/seoHelpers.js`, `lib/teamPhotos.js`, `lib/resourcePages.js` |
+| Business logic | `lib/setAvailable.js` (notifications), `lib/newListings.js` (homepage New Listings rule and query), `lib/newListingsSeed.js` (its one-time seed data), `lib/mailer.js` (email), `lib/imageProcessing.js` (sharp), `lib/urls.js` (canonical URLs), `lib/forRentPages.js` (SEO slugs), `lib/sitemap.js`, `lib/seoHelpers.js`, `lib/teamPhotos.js`, `lib/resourcePages.js` |
 | Data layer | `lib/mongo.js`, `lib/mongooseCompat.js` (must load before the first query) |
 | Middleware | `middlewares/admin.js` (auth), `middlewares/seo.js` |
 | Config | `config/default.js`, `config/production.js`, `.env.example` |
 | Views | `views/*.ejs`, `views/emailTemplate/*.ejs` |
-| Scripts | `Scripts/build_sitemap.js`, `Scripts/optimize_s3_images.js`, `Scripts/migrate_team_photos.js` (see `Scripts/readme.txt`) |
+| Scripts | `Scripts/build_sitemap.js`, `Scripts/optimize_s3_images.js`, `Scripts/migrate_team_photos.js`, `Scripts/seed_new_listings.js` (see `Scripts/readme.txt`) |
 | Deploy | `deploy.sh`, `vlr.service`, `server_restart.sh`, `git_pull_and_update.sh` (wrapper for `deploy.sh`) |
 | Tests | `test/unit/*.test.js`, `test/fixtures/` |
 

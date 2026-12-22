@@ -708,7 +708,8 @@
   });
 </script>
 
-<!-- New Listings Slider -->
+<!-- Properties We Manage: the automatic New Listings list (lib/newListings.js). Starts hidden; shown only when the list has properties. -->
+<div id="pm-featured-section" style="display:none">
 <div class="container">
   <div class="title text-center">
     <h2 class="feature-title">Properties We Manage</h2>
@@ -743,6 +744,7 @@
       </button>
     </div>
   </div>
+</div>
 </div>
 
 <!-- Contact Us Today? CTA -->
@@ -838,8 +840,9 @@
 
   $.ajax({
     type: 'GET',
-    url: '/properties/featured',
+    url: '/properties/new-listings',
     success: function(response) {
+      if (response.data && response.data.length > 0) $('#pm-featured-section').show();
       new Vue({
         el: '#pm-featured-view',
         data: {
