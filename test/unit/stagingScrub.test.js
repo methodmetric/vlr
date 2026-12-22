@@ -109,12 +109,14 @@ test('stagingEnvProblems accepts a staging env and rejects production', () => {
         { MONGO_URL: 'mongodb://32.191.149.254:27017/VLR' })).length, 1);
 });
 
-test('photoPropertyIds: available listings plus the showroom lists, deduplicated', () => {
+test('photoPropertyIds: every property whatever its status, plus the showroom lists, deduplicated', () => {
+    // Every status, so a tester can set any Rented property to Available and still see its photos.
     const ids = scrub.photoPropertyIds(
-        [{ propertyId: 12, status: 'Available' }, { propertyId: 7, status: 'Rented' }, { propertyId: 3, status: 'available' }],
-        [{ category: 'recentlyRentedProperties', value: ['7', '12'] }, { category: 'faq', value: ['999'] }]
+        [{ propertyId: 12, status: 'Available' }, { propertyId: 7, status: 'Rented' }, { propertyId: 3 },
+            { propertyId: 20, status: 'Not list property' }, { status: 'Available' }],
+        [{ category: 'recentlyRentedProperties', value: ['7', '12', '45'] }, { category: 'faq', value: ['999'] }]
     );
-    assert.deepStrictEqual(ids, ['3', '7', '12']);
+    assert.deepStrictEqual(ids, ['3', '7', '12', '20', '45']);
 });
 
 test('the allowlist covers every model in models/', () => {
