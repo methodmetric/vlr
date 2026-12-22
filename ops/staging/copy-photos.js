@@ -9,9 +9,9 @@
  * DB_URI is the masked database to read listings from (it may carry a password,
  * so it is not an argument).
  *
- * Copies <propertyId>/* for every available listing and every property in a
- * showroom list (lib/stagingScrub.js photoPropertyIds), plus team/ and
- * uploadForms/. Other listings keep their records but show broken images.
+ * Copies <propertyId>/* for every property, whatever its status, and every
+ * property in a showroom list (lib/stagingScrub.js photoPropertyIds), plus team/
+ * and uploadForms/. About 15 GB the first time; later runs copy only changes.
  * Objects already in the staging bucket with the same size are skipped, so
  * re-runs only copy what changed. Dry run unless --apply.
  */
