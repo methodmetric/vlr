@@ -313,7 +313,6 @@ function renderPropertiesPage(req, res) {
           Key: imgKey
       });
 
-      url = url.replace("https://vancouverluxuryrentals.com/", "http://s3-us-west-2.amazonaws.com/vancouverluxuryrental.com/")
       coverImgs.push(url);
     } else {
       coverImgs.push(default_img);
@@ -375,7 +374,6 @@ router.get(
             Bucket: config.bucket,
             Key: imgKey
         });
-        url = url.replace("https://vancouverluxuryrentals.com/", "http://s3-us-west-2.amazonaws.com/vancouverluxuryrental.com/")
         coverImgs.push(url);
       } else {
         coverImgs.push(default_img);
@@ -894,7 +892,6 @@ router.get("/recentlyRented", function (req, res, next) {
                   Bucket: config.bucket,
                   Key: imgKey
               });
-              url = url.replace("https://vancouverluxuryrentals.com/", "http://s3-us-west-2.amazonaws.com/vancouverluxuryrental.com/")
               coverImgs.push(url);
             } else {
               coverImgs.push(default_img);
@@ -968,7 +965,6 @@ router.get("/featured", function (req, res, next) {
                   Bucket: config.bucket,
                   Key: imgKey
               });
-              url = url.replace("https://vancouverluxuryrentals.com/", "http://s3-us-west-2.amazonaws.com/vancouverluxuryrental.com/")
               coverImgs.push(url);
             } else {
               coverImgs.push(default_img);
@@ -1051,7 +1047,6 @@ router.get("/banner", function (req, res, next) {
                   Bucket: config.bucket,
                   Key: imgKey
               });
-              url = url.replace("https://vancouverluxuryrentals.com/", "http://s3-us-west-2.amazonaws.com/vancouverluxuryrental.com/")
               coverImgs.push(url);
             } else {
               coverImgs.push(default_img);

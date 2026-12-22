@@ -108,10 +108,6 @@
           });
       }
 
-      _imgLinks.forEach((link, index)=>{
-        _imgLinks[index] = _imgLinks[index].replace("http://vancouverluxuryrental.com.s3-website-us-west-2.amazonaws.com", "http://s3.us-west-2.amazonaws.com/vancouverluxuryrental.com")
-      })
-
       if (_imgLinks && _imgLinks.length > 0) {
           var imgWrapper = document.getElementsByClassName("carousel-inner")[0];
           while (imgWrapper.firstChild) {

@@ -2,6 +2,7 @@ var express = require('express');
 var router = express.Router();
 var ShowRoomModel = require('../models/showRoom');
 var pageSeo = require('../lib/pageSeo');
+var s3Location = require('../lib/s3Location');
 
 router.get('/', function (req, res) {
   res.render('tenants.ejs');
@@ -20,7 +21,8 @@ router.get('/forms', pageSeo.middleware('tenant-forms'), function (req, res) {
       return err;
     }
     res.render('tenant-forms.ejs', {
-      data: uploadForms
+      data: uploadForms,
+      s3BaseUrl: s3Location.baseUrl()
     });
   });
 });

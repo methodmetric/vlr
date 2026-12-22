@@ -23,6 +23,7 @@ var upload = multer({
   storage: storage,
 });
 var config = require("config-lite")(__dirname);
+var s3Location = require("../lib/s3Location");
 
 var AWS = require("aws-sdk");
 var s3 = new AWS.S3({
@@ -483,11 +484,7 @@ router.post(
             uploadFiles[i] != null &&
             uploadFiles[i] != ""
           ) {
-            url =
-              "https://" +
-              config.bucket +
-              ".s3-website-us-west-2.amazonaws.com/uploadForms/" +
-              uploadFiles[i];
+            url = s3Location.objectUrl("uploadForms/" + uploadFiles[i]);
 
             // url = s3.getSignedUrl('getObject', {
             //     Bucket: config.bucket,

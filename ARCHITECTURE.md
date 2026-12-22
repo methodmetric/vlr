@@ -67,7 +67,7 @@ VLR is a server-rendered Node.js/Express monolith backed by MongoDB, with images
 | Job | Trigger | What it does |
 |---|---|---|
 | `cleanUpOldFiles` | `setInterval`, every 10 min (600000 ms) | Deletes entries in `uploads/` whose `ctime` is more than 30 min old (temp image staging) |
-| Availability check | `node-schedule` cron `0 10 0 * * *` (daily 00:10, **server-local time** — `vlr.service` sets no `TZ`) | Calls `checkAvailable()` — see §6.2. The `== -1` retry next to it never fires: `checkAvailable()` returns `undefined` |
+| Availability check | Only where `ENABLE_DAILY_JOB=true` (`lib/switches.js`; production only). `node-schedule` cron `0 10 0 * * *` (daily 00:10, **server-local time** — `vlr.service` sets no `TZ`) | Calls `checkAvailable()` — see §6.2. The `== -1` retry next to it never fires: `checkAvailable()` returns `undefined` |
 
 ### 2.1 Express middleware order (per worker)
 
@@ -92,7 +92,7 @@ In registration order in `server.js`:
 - `config-lite` loads `config/<NODE_ENV>.js` (if `NODE_ENV` is set) and **shallow-merges** it over `config/default.js` with `_.assign`, so a partial top-level key in `production.js` would replace the whole object from `default.js`. Modules that need config call `require('config-lite')(__dirname)` themselves (several lib files and routes don't load it at all). `CONFIG_DIR`/`CONFIG_BASEDIR` (or `NODE_CONFIG_DIR`/`NODE_CONFIG_BASEDIR`) can relocate the config folder.
 - It also merges JSON from the `CONFIG` env var (or `NODE_CONFIG` if `CONFIG` is unset) and **all command-line flags** (via `optimist`) over the result. A script run with `--limit 200` gets `config.limit = 200`; a `--port` or `--bucket` flag would change those settings.
 - `default.js` and `production.js` differ only in `port` (3000 / 80), `canonicalHost` and `redirectHosts`. Both name the same S3 bucket.
-- Secrets come from the environment: `SESSION_SECRET`, `MAILGUN_API_KEY`, and AWS credentials through the SDK's own chain: `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` first, then `AMAZON_*` variables, SSO, `~/.aws/credentials` (`AWS_PROFILE`), container credentials, `credential_process`, a web-identity token, and the EC2 instance role. No code sets a region; it comes from `AWS_REGION` (or `AMAZON_REGION`, or `~/.aws/config` when `AWS_SDK_LOAD_CONFIG` is set). `MONGO_URL` overrides `config.mongodb`. Locally they come from `.env` (loaded by `npm run dev`); in production from `/etc/vlr/env` (loaded by `vlr.service`, and it also sets `NODE_ENV=production`, which is what selects port 80).
+- Secrets come from the environment: `SESSION_SECRET`, `MAILGUN_API_KEY`, and AWS credentials through the SDK's own chain: `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` first, then `AMAZON_*` variables, SSO, `~/.aws/credentials` (`AWS_PROFILE`), container credentials, `credential_process`, a web-identity token, and the EC2 instance role. No code sets a region; it comes from `AWS_REGION` (or `AMAZON_REGION`, or `~/.aws/config` when `AWS_SDK_LOAD_CONFIG` is set). `MONGO_URL` overrides `config.mongodb`. `S3_BUCKET` sets `config.bucket` (required in production, no default; locally it defaults to the live bucket), and every public S3 URL is built from it and the region by `lib/s3Location.js`. `ENABLE_EMAIL` and `ENABLE_DAILY_JOB` (`lib/switches.js`) turn on outgoing mail and the daily job; each is off unless exactly `true`. Locally they come from `.env` (loaded by `npm run dev`); in production from `/etc/vlr/env` (loaded by `vlr.service`, and it also sets `NODE_ENV=production`, which is what selects port 80).
 
 ---
 
@@ -356,7 +356,7 @@ Collection names are Mongoose's pluralisation of the model name (no model sets `
 | `sendRenewalMail` | `renewal` | tenant | `POST /VLR-admin/mail/renewal/:id` (SuperAdmin; `:id` is the propertyId; also sets the property's `agent` and `forwarded`) |
 | `sendAgentMail` | `agent` | — | never called |
 
-Sender: `info@vancouverluxuryrealty.com`, except the renewal mail, which is sent `from` the `agentEmail` the admin page posts. Mailgun domain: `mg.vancouverluxuryrentals.com`. With `MAILGUN_API_KEY` set, mail is really sent — leave it empty locally.
+Sender: `info@vancouverluxuryrealty.com`, except the renewal mail, which is sent `from` the `agentEmail` the admin page posts. Mailgun domain: `mg.vancouverluxuryrentals.com`. Every sender goes through `deliver()`, which sends only when `ENABLE_EMAIL=true` and otherwise logs the recipient and subject. With it on and `MAILGUN_API_KEY` set, mail is really sent.
 
 ---
 
